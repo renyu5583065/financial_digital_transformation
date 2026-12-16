@@ -12,15 +12,20 @@ public class DailyAlertItem
     public double Vol20 { get; set; }
     public string RiskLevel { get; set; } = "";
     public double DayChgPct { get; set; }
+
+    public string PredRetDisplay => RiskDashboard.Pages.IndexModel.FormatDirectionRet(PredRetPct);
+    public string ActualRetDisplay => RiskDashboard.Pages.IndexModel.FormatDirectionRet(ActualRetPct);
+    public string VolPctDisplay => Fmt.F("±{0:F1}%", Vol20 * 100.0);
 }
 
 public class CompareRow
 {
     public string StockCode { get; set; } = "";
     public string StockLabel { get; set; } = "";
-    public double ActualClose { get; set; }
-    public double PredRetPct { get; set; }
-    public double Vol20 { get; set; }
+    public bool HasData { get; set; }
+    public string CloseDisplay { get; set; } = "";
+    public string PredDisplay { get; set; } = "";
+    public string VolDisplay { get; set; } = "";
     public string RiskLevel { get; set; } = "";
     public string AllocText { get; set; } = "";
     public string ShortHint { get; set; } = "";
@@ -98,4 +103,19 @@ public class RiskDataService
 
         return rows;
     }
+}
+
+/// <summary>
+/// 數字格式化：先把 double 轉成 decimal（取 15 位有效數字）再格式化，
+/// 讓四捨五入結果與原本 .NET Framework 版本一致（例如 3.55 → 3.6）。
+/// </summary>
+public static class Fmt
+{
+    private static object Conv(object? a) =>
+        a is double d && !double.IsNaN(d) && !double.IsInfinity(d) && Math.Abs(d) < 7.9e27 ? (decimal)d : a!;
+
+    public static string F(string format, params object?[] args) =>
+        string.Format(CultureInfo.InvariantCulture, format, args.Select(Conv).ToArray());
+
+    public static string N(double value, string format) => F("{0:" + format + "}", value);
 }

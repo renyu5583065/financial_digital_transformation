@@ -6,178 +6,231 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>台股風險提醒與多空對比小看板</title>
+    <title>台股風險提醒與多空決策看板</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
     <form id="form1" method="get">
         <input type="hidden" name="cmpSet" value="1" />
-        <div class="box">
-            <h1>台股風險提醒與多空對比小看板（@Model.StockLabel）</h1>
-            <p class="desc">
-                選擇股票與日期（最多到資料最後一個收盤日），查看當日收盤評論、多空條件檢核表與自選標的同日比較。
-            </p>
-
-            <div class="filter-bar">
-                <label for="ddlStock">主看股票：</label>
-                <select id="ddlStock" name="stock" class="ddl" onchange="this.form.submit()">
-                    @foreach (var s in RiskDataService.Stocks)
-                    {
-                        <option value="@s.Code" selected="@(s.Code == Model.StockCode)">@s.Label</option>
-                    }
-                </select>
-
-                <label for="ddlDate">收盤日期：</label>
-                <select id="ddlDate" name="date" class="ddl" onchange="this.form.submit()">
-                    @foreach (var r in Model.Rows)
-                    {
-                        <option value="@r.Date" selected="@(r.Date == Model.SelectedDate)">@r.Date</option>
-                    }
-                </select>
-
-                <span class="hint">@Model.MaxDateHint</span>
-                <span class="msg">@Model.Msg</span>
-                <noscript><button type="submit" class="btn-compare">查詢</button></noscript>
-            </div>
-
-            <div class="summary-grid">
-                <div class="card">
-                    <div class="card-label">選定日收盤價 / 預測隔日</div>
-                    <div class="card-val">@Model.CloseVal</div>
-                    <div class="card-sub">@Model.PredRetSub</div>
-                </div>
-                <div class="card">
-                    <div class="card-label">20 日波動度 / 風險等級</div>
-                    <div class="card-val">@Model.VolRiskVal</div>
-                    <div class="card-sub">近 20 日報酬標準差</div>
-                </div>
-                <div class="card">
-                    <div class="card-label">建議持股水位參考</div>
-                    <div class="card-val">@Model.AllocAdvice</div>
-                    <div class="card-sub">依風險等級給出水位區間</div>
-                </div>
-            </div>
-
-            <div class="comment-panel">
-                <h2>選定日期收盤解讀與多空對比（@Model.SelectedDate）</h2>
-                <div class="comment-item">
-                    <strong>今天收盤價評論：</strong>@Model.CloseComment
-                </div>
-
-                <div class="checklist-grid">
-                    <div class="check-col check-col-bull">
-                        <div class="check-title check-title-bull">
-                            <span>多方條件檢核</span>
-                            <span>@Model.BullScore</span>
-                        </div>
-                        @Html.Raw(Model.BullChecksHtml)
-                    </div>
-                    <div class="check-col check-col-bear">
-                        <div class="check-title check-title-bear">
-                            <span>空方條件檢核</span>
-                            <span>@Model.BearScore</span>
-                        </div>
-                        @Html.Raw(Model.BearChecksHtml)
-                    </div>
-                </div>
-
-                <div class="stance-banner">
-                    <strong>綜合多空結論：</strong>@Html.Raw(Model.NextStanceHtml)
-                </div>
-
-                <div class="comment-item">
-                    <strong>看多／看空原因說明：</strong>@Model.NextReason
-                </div>
-                <div class="comment-item">
-                    <strong>隔日實際驗證結果：</strong>@Html.Raw(Model.VerifyHtml)
-                </div>
-            </div>
-
-            <h2 class="section-title">自選股票同日比一比（對照日期：@Model.CompareDate）</h2>
-            <div class="compare-picker">
-                <div class="cbl-stocks">
-                    <strong>勾選要比較的標的：</strong>
-                    @foreach (var s in RiskDataService.Stocks)
-                    {
-                        <input type="checkbox" id="cmp_@s.Code" name="cmp" value="@s.Code" checked="@Model.CheckedCodes.Contains(s.Code)" /><label for="cmp_@s.Code">@s.Label</label>
-                    }
-                </div>
+        <div class="editorial-page">
+            <header class="masthead">
                 <div>
-                    <button type="submit" class="btn-compare">更新比較</button>
+                    <div class="issue-kicker">DIGITAL FINANCE RISK DESK · TAIWAN EQUITIES</div>
+                    <h1>@Model.StockLabel</h1>
+                    <div class="deck-sub">先看風險與多空結論，再決定投入比例 — 結合深度學習預測與波動監控之輔助看板</div>
                 </div>
-            </div>
-
-            <div class="table-scroll">
-            @if (Model.CompareRows.Count == 0)
-            {
-                <table class="grid"><tr><td>請至少勾選一檔股票再按「更新比較」。</td></tr></table>
-            }
-            else
-            {
-                <table class="grid">
-                    <tr>
-                        <th>股票標的</th>
-                        <th>收盤價</th>
-                        <th>預測隔日報酬 (%)</th>
-                        <th>20日波動度</th>
-                        <th>風險等級</th>
-                        <th>建議水位</th>
-                        <th>白話觀察</th>
-                        <th>切換</th>
-                    </tr>
-                    @foreach (var c in Model.CompareRows)
-                    {
-                        <tr class="@(c.StockCode == Model.StockCode ? "row-selected" : null)">
-                            <td>@c.StockLabel</td>
-                            <td>@c.ActualClose.ToString("F2")</td>
-                            <td>@c.PredRetPct.ToString("+0.000;-0.000;0.000")</td>
-                            <td>@c.Vol20.ToString("F4")</td>
-                            <td>@Html.Raw(IndexModel.RenderLevelBadge(c.RiskLevel))</td>
-                            <td>@c.AllocText</td>
-                            <td>@c.ShortHint</td>
-                            <td><button type="submit" name="pick" value="@c.StockCode" class="btn-pick">設為主看</button></td>
-                        </tr>
-                    }
-                </table>
-            }
-            </div>
-
-            <details class="history-details">
-                <summary class="history-summary">▸ 展開／收合 @Model.StockLabel 歷史收盤與風險紀錄（預設收合）</summary>
-                <div class="history-body table-scroll">
-                    @if (Model.Rows.Count > 0)
-                    {
-                        <table class="grid">
-                            <tr>
-                                <th>日期</th>
-                                <th>收盤價</th>
-                                <th>預測隔日收盤</th>
-                                <th>預測隔日報酬 (%)</th>
-                                <th>實際隔日報酬 (%)</th>
-                                <th>20日波動度</th>
-                                <th>風險等級</th>
-                            </tr>
+                <div class="controls-strip">
+                    <div class="control-line">
+                        <label for="ddlStock">標的</label>
+                        <select id="ddlStock" name="stock" class="ddl" onchange="this.form.submit()">
+                            @foreach (var s in RiskDataService.Stocks)
+                            {
+                                <option value="@s.Code" selected="@(s.Code == Model.StockCode)">@s.Label</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="control-line">
+                        <label for="ddlDate">收盤日</label>
+                        <button type="submit" name="nav" value="prev" class="btn-nav" disabled="@(!Model.CanPrev)">← 前日</button>
+                        <select id="ddlDate" name="date" class="ddl" onchange="this.form.submit()">
                             @foreach (var r in Model.Rows)
                             {
-                                <tr class="@(r.Date == Model.SelectedDate ? "row-selected" : null)">
-                                    <td>@r.Date</td>
-                                    <td>@r.ActualClose.ToString("F2")</td>
-                                    <td>@r.PredClose.ToString("F2")</td>
-                                    <td>@r.PredRetPct.ToString("F3")</td>
-                                    <td>@r.ActualRetPct.ToString("F3")</td>
-                                    <td>@r.Vol20.ToString("F4")</td>
-                                    <td>@Html.Raw(IndexModel.RenderLevelBadge(r.RiskLevel))</td>
-                                </tr>
+                                <option value="@r.Date" selected="@(r.Date == Model.SelectedDate)">@r.Date</option>
                             }
-                        </table>
+                        </select>
+                        <button type="submit" name="nav" value="next" class="btn-nav" disabled="@(!Model.CanNext)">次日 →</button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Msg))
+                    {
+                        <span class="dir-bull" style="font-size:12.5px;">@Model.Msg</span>
                     }
                 </div>
-            </details>
+            </header>
 
-            <div class="tip">
-                <strong>使用說明：</strong>日期選單上限為資料最後一個收盤日；可自由勾選欲比較的股票並按「更新比較」；多空檢核表將全部條件列出（☑ 代表符合、☐ 代表未達標）；「隔日實際驗證結果」僅在選定歷史交易日時顯示，僅供風險觀察與學習參考。
-            </div>
+            <section class="lead-spread">
+                <div>
+                    <div class="issue-kicker">TODAY'S DECISION STANCE</div>
+                    <div class="lead-stance">@Html.Raw(Model.HeroStanceHtml)</div>
+                    <div class="lead-reason">@Model.HeroReason</div>
+                    <div class="lead-comment">@Model.CloseComment</div>
+                </div>
+                <div class="side-ledger">
+                    <div class="ledger-row">
+                        <span class="ledger-key">風險燈號</span>
+                        <span class="ledger-val">@Html.Raw(Model.HeroRiskBadgeHtml)</span>
+                    </div>
+                    <div class="ledger-row">
+                        <span class="ledger-key">參考投入資金比例</span>
+                        <span class="ledger-val">@Model.HeroAlloc</span>
+                    </div>
+                    <div class="ledger-row">
+                        <span class="ledger-key">誠實驗證紀錄</span>
+                        <span class="ledger-val">@Model.RecentHitRate</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="metrics-strip">
+                <div class="metric-col">
+                    <div class="metric-label">當日收盤與模型明日預估</div>
+                    <div class="metric-num">@Model.CloseVal</div>
+                    <div class="metric-note">@Model.PredRetSub</div>
+                </div>
+                <div class="metric-col">
+                    <div class="metric-label">
+                        每日平均波動幅度
+                        <span class="info-tip" title="Vol20 為近 20 個交易日報酬率標準差，數字越大代表每天股價上下晃動越劇烈。">ⓘ</span>
+                    </div>
+                    <div class="metric-num">@Model.VolPlainVal</div>
+                    <div class="metric-note">@Model.VolRawSub</div>
+                </div>
+                <div class="metric-col">
+                    <div class="metric-label">
+                        20 日均線位置（月線）
+                        <span class="info-tip" title="MA20 為過去 20 個交易日平均收盤價，常用來判斷近一個月趨勢偏強或偏弱。">ⓘ</span>
+                    </div>
+                    <div class="metric-num">@Model.MaStatusVal</div>
+                    <div class="metric-note">@Model.MaSub</div>
+                </div>
+            </section>
+
+            <section class="chart-section">
+                <div class="section-head">
+                    <h2 class="section-title">近 60 日收盤走勢與風險區間（標記：@Model.ChartDate）</h2>
+                    <div class="chart-legend">
+                        <span><i class="leg-swatch" style="background:rgba(184, 59, 43, 0.22);"></i>高風險區</span>
+                        <span><i class="leg-swatch" style="background:rgba(20, 23, 26, 0.11);"></i>中風險區</span>
+                        <span><i class="leg-swatch" style="background:rgba(104, 112, 120, 0.05); border:0.75px solid #C8C5BC;"></i>低風險區</span>
+                        <span>● 選定日</span>
+                    </div>
+                </div>
+                <div style="height: 235px; width: 100%;">
+                    <canvas id="stockRiskChart"></canvas>
+                </div>
+                <script type="application/json" id="chartData">@Html.Raw(Model.ChartJson)</script>
+            </section>
+
+            <section class="audit-section">
+                <details open="open">
+                    <summary class="audit-summary">多空條件檢核與隔日實際驗證</summary>
+                    <div class="audit-grid">
+                        <div>
+                            <div class="audit-col-head dir-bull">
+                                <span>多方條件</span>
+                                <span>@Model.BullScore</span>
+                            </div>
+                            @Html.Raw(Model.BullChecksHtml)
+                        </div>
+                        <div>
+                            <div class="audit-col-head dir-bear">
+                                <span>空方條件</span>
+                                <span>@Model.BearScore</span>
+                            </div>
+                            @Html.Raw(Model.BearChecksHtml)
+                        </div>
+                    </div>
+                    <div class="verify-line">
+                        <strong>隔日實際走勢驗證：</strong>@Html.Raw(Model.VerifyHtml)
+                    </div>
+                </details>
+            </section>
+
+            <section class="compare-section">
+                <h2 class="section-title">自選標的同日對照（@Model.CompareDate）</h2>
+                <div class="picker-bar">
+                    <span>勾選標的（即時更新）：</span>
+                    <span class="cbl-stocks">
+                        @foreach (var s in RiskDataService.Stocks)
+                        {
+                            <input type="checkbox" id="cmp_@s.Code" name="cmp" value="@s.Code" checked="@Model.CheckedCodes.Contains(s.Code)" onchange="this.form.submit()" /><label for="cmp_@s.Code">@s.Label</label>
+                        }
+                    </span>
+                    <noscript><button type="submit" class="btn-nav btn-update">更新</button></noscript>
+                </div>
+
+                <div class="table-scroll">
+                    <table class="editorial-table">
+                        @if (Model.CompareRows.Count == 0)
+                        {
+                            <tr><td>請勾選上方至少一檔股票進行同日對照。</td></tr>
+                        }
+                        else
+                        {
+                            <tr>
+                                <th scope="col">標的</th>
+                                <th scope="col">收盤價</th>
+                                <th scope="col">模型明日預估</th>
+                                <th scope="col">每日平均波動</th>
+                                <th scope="col">風險燈號</th>
+                                <th scope="col">參考資金比例</th>
+                                <th scope="col">觀察註記</th>
+                                <th scope="col">切換</th>
+                            </tr>
+                            @foreach (var c in Model.CompareRows)
+                            {
+                                <tr class="@(c.StockCode == Model.StockCode ? "row-selected" : null)">
+                                    <td>@c.StockLabel</td>
+                                    <td>@c.CloseDisplay</td>
+                                    <td>@c.PredDisplay</td>
+                                    <td>@c.VolDisplay</td>
+                                    <td>@Html.Raw(IndexModel.RenderRiskBadge(c.RiskLevel))</td>
+                                    <td>@c.AllocText</td>
+                                    <td>@c.ShortHint</td>
+                                    <td>
+                                        @if (c.HasData)
+                                        {
+                                            <button type="submit" name="pick" value="@c.StockCode" class="btn-pick">設為主看</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </table>
+                </div>
+            </section>
+
+            <section class="history-section">
+                <details>
+                    <summary class="history-summary">展開／收合 @Model.StockLabel 歷史資料明細</summary>
+                    <div class="history-body table-scroll">
+                        @if (Model.Rows.Count > 0)
+                        {
+                            <table class="editorial-table">
+                                <tr>
+                                    <th scope="col">日期</th>
+                                    <th scope="col">收盤價</th>
+                                    <th scope="col">模型預估明日</th>
+                                    <th scope="col">隔日實際漲跌</th>
+                                    <th scope="col">每日平均波動</th>
+                                    <th scope="col">風險燈號</th>
+                                </tr>
+                                @foreach (var r in Model.Rows)
+                                {
+                                    <tr class="@(r.Date == Model.SelectedDate ? "row-selected" : null)">
+                                        <td>@r.Date</td>
+                                        <td>@Fmt.N(r.ActualClose, "F2")</td>
+                                        <td>@r.PredRetDisplay</td>
+                                        <td>@r.ActualRetDisplay</td>
+                                        <td>@r.VolPctDisplay</td>
+                                        <td>@Html.Raw(IndexModel.RenderRiskBadge(r.RiskLevel))</td>
+                                    </tr>
+                                }
+                            </table>
+                        }
+                    </div>
+                </details>
+            </section>
+
+            <footer class="colophon">
+                <div><strong>風險資訊揭示：</strong>本看板僅提供歷史價量統計與模型風險評估資訊，不構成任何投資買賣建議或代客操作，決策請自行審慎評估。</div>
+                <div>EDITORIAL RISK MONITOR · ASP.NET &amp; PYTHON</div>
+            </footer>
         </div>
     </form>
+    <script src="~/js/chart-init.js" asp-append-version="true"></script>
 </body>
 </html>
