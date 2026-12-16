@@ -148,16 +148,16 @@ public class IndexModel : PageModel
         bool isHighRisk = string.Equals(item.RiskLevel, "High", StringComparison.OrdinalIgnoreCase);
         bool isLowRisk = string.Equals(item.RiskLevel, "Low", StringComparison.OrdinalIgnoreCase);
 
-        bool bullMa = item.ActualClose >= ma20;
-        bool bullModel = item.PredRetPct >= 0.30;
-        bool bullRisk = isLowRisk;
+        bool bullMa = item.ActualClose >= ma20;  // 多方①：收盤站上月線
+        bool bullModel = item.PredRetPct >= 0.30;  // 多方②：預估漲幅 ≥ 0.3%
+        bool bullRisk = isLowRisk;  // 多方③：風險燈號為低
 
-        bool bearMa = item.ActualClose < ma20;
-        bool bearModel = item.PredRetPct <= -0.30;
-        bool bearRisk = isHighRisk;
+        bool bearMa = item.ActualClose < ma20;  // 空方①：收盤跌破月線
+        bool bearModel = item.PredRetPct <= -0.30;  // 空方②：預估跌幅 ≥ 0.3%
+        bool bearRisk = isHighRisk;  // 空方③：風險燈號為高
 
-        int bullCount = (bullMa ? 1 : 0) + (bullModel ? 1 : 0) + (bullRisk ? 1 : 0);
-        int bearCount = (bearMa ? 1 : 0) + (bearModel ? 1 : 0) + (bearRisk ? 1 : 0);
+        int bullCount = (bullMa ? 1 : 0) + (bullModel ? 1 : 0) + (bullRisk ? 1 : 0);  // 多方符合幾項
+        int bearCount = (bearMa ? 1 : 0) + (bearModel ? 1 : 0) + (bearRisk ? 1 : 0);  // 空方符合幾項
 
         BullScore = Fmt.F("{0} / 3 項", bullCount);
         BearScore = Fmt.F("{0} / 3 項", bearCount);

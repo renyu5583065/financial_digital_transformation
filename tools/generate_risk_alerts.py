@@ -88,24 +88,24 @@ for code, yf_sym in tickers.items():
     if isinstance(hist.columns, pd.MultiIndex):
         hist.columns = hist.columns.get_level_values(0)
 
-    c = hist["Close"]
-    df = pd.DataFrame({
-        "date": hist.index,
-        "close": c.values,
-        "ret": c.pct_change().values,
-        "hl_range": ((hist["High"] - hist["Low"]) / c).values,
-        "oc_change": ((c - hist["Open"]) / hist["Open"]).values,
-        "ma5_gap": (c / c.rolling(5).mean() - 1).values,
-        "ma20_gap": (c / c.rolling(20).mean() - 1).values,
-        "vol20": c.pct_change().rolling(20).std().values,
-        "log_volume_chg": np.log(hist["Volume"].replace(0, np.nan)).diff().values,
+    c = hist["Close"]  # 收盤價
+    df = pd.DataFrame({  # 建立 8 個價量特徵
+        "date": hist.index,  # 交易日期
+        "close": c.values,  # 收盤價
+        "ret": c.pct_change().values,  # ① 日報酬率
+        "hl_range": ((hist["High"] - hist["Low"]) / c).values,  # ② 當日振幅
+        "oc_change": ((c - hist["Open"]) / hist["Open"]).values,  # ③ 開盤到收盤漲跌
+        "ma5_gap": (c / c.rolling(5).mean() - 1).values,  # ④ 5 日均線乖離
+        "ma20_gap": (c / c.rolling(20).mean() - 1).values,  # ⑤ 20 日均線乖離
+        "vol20": c.pct_change().rolling(20).std().values,  # ⑥ 20 日波動度
+        "log_volume_chg": np.log(hist["Volume"].replace(0, np.nan)).diff().values,  # ⑦ 成交量變化
     })
-    delta = c.diff()
-    gain = delta.clip(lower=0).rolling(14).mean()
-    loss = (-delta.clip(upper=0)).rolling(14).mean()
-    df["rsi14"] = (100 - 100 / (1 + gain / (loss + 1e-9))).values
+    delta = c.diff()  # 每日漲跌
+    gain = delta.clip(lower=0).rolling(14).mean()  # 14 日平均漲幅
+    loss = (-delta.clip(upper=0)).rolling(14).mean()  # 14 日平均跌幅
+    df["rsi14"] = (100 - 100 / (1 + gain / (loss + 1e-9))).values  # ⑧ RSI 相對強弱指標
     # 目標：第 t 列 → 第 t+1 日報酬。最後一列沒有目標，但保留下來做「明日預測」
-    df["target"] = df["ret"].shift(-1).values
+    df["target"] = df["ret"].shift(-1).values  # 隔天報酬＝預測目標
     df = df.dropna(subset=features).reset_index(drop=True)
 
     n = len(df)
@@ -115,16 +115,16 @@ for code, yf_sym in tickers.items():
     tgt = df["target"].values * 100
 
     # 樣本 t：用第 t-19 ~ t 日特徵（第 t 日收盤後皆已知），預測第 t+1 日報酬
-    ts = np.arange(window - 1, n)
-    X = np.array([feat[t - window + 1:t + 1].ravel() for t in ts])
-    y = tgt[ts]
+    ts = np.arange(window - 1, n)  # 每個可預測的日子
+    X = np.array([feat[t - window + 1:t + 1].ravel() for t in ts])  # 20 天 × 8 特徵 → 160 維
+    y = tgt[ts]  # 對應的隔天報酬
 
     is_tr = (ts < i_tr - 1) & ~np.isnan(y)   # 目標日也落在訓練期內
-    is_va = (ts >= i_tr) & (ts < i_va)
-    is_te = ts >= i_va
+    is_va = (ts >= i_tr) & (ts < i_va)  # 驗證期
+    is_te = ts >= i_va  # 測試期
 
-    model = RandomForestRegressor(n_estimators=100, random_state=42)
-    model.fit(X[is_tr], y[is_tr])
+    model = RandomForestRegressor(n_estimators=100, random_state=42)  # 100 棵決策樹，固定亂數種子
+    model.fit(X[is_tr], y[is_tr])  # 只用訓練期資料訓練
 
     # 驗證期＋測試期都做預測，用來計算過去誤差
     is_eval = is_va | is_te
@@ -134,8 +134,8 @@ for code, yf_sym in tickers.items():
 
     # 第 s 日的預測誤差要到第 s+1 日收盤才知道；
     # 因此第 t 日可用的是第 t-1 日以前的誤差 → shift(1)
-    err = pd.Series(np.abs(y_eval - pred_eval))
-    recent_err = err.shift(1).rolling(err_window, min_periods=5).mean().values
+    err = pd.Series(np.abs(y_eval - pred_eval))  # 每天的預測誤差
+    recent_err = err.shift(1).rolling(err_window, min_periods=5).mean().values  # 只取到前一天的近期平均誤差
 
     va_mask = t_eval < i_va
     vol_all = df["vol20"].values
@@ -157,14 +157,14 @@ for code, yf_sym in tickers.items():
     vthr_te = vol_thresh_all[t_te]
     close_te = df["close"].values[t_te]
 
-    levels = []
+    levels = []  # 存放每天的燈號
     for r_pred, v_now, v_thr, e_recent, e_thr in zip(pred_te, vol_te, vthr_te, rerr_te, ethr_te):
-        if r_pred < -1.5 or v_now >= v_thr:
-            levels.append("High")
-        elif r_pred < 0 or (not np.isnan(e_recent) and e_recent >= e_thr):
-            levels.append("Medium")
+        if r_pred < -1.5 or v_now >= v_thr:  # 預估大跌，或波動偏高
+            levels.append("High")  # → 高風險
+        elif r_pred < 0 or (not np.isnan(e_recent) and e_recent >= e_thr):  # 預估下跌，或模型近期常猜錯
+            levels.append("Medium")  # → 中風險
         else:
-            levels.append("Low")
+            levels.append("Low")  # → 低風險
 
     alert_df = pd.DataFrame({
         "Date": pd.to_datetime(df["date"].values[t_te]).strftime("%Y/%m/%d"),
