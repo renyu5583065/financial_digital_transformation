@@ -8,13 +8,16 @@ public class DailyAlertItem
     public double ActualClose { get; set; }
     public double PredClose { get; set; }
     public double PredRetPct { get; set; }
-    public double ActualRetPct { get; set; }
+    /// <summary>明日實際報酬；最後一個交易日尚未揭曉時為 null。</summary>
+    public double? ActualRetPct { get; set; }
     public double Vol20 { get; set; }
     public string RiskLevel { get; set; } = "";
     public double DayChgPct { get; set; }
 
     public string PredRetDisplay => RiskDashboard.Pages.IndexModel.FormatDirectionRet(PredRetPct);
-    public string ActualRetDisplay => RiskDashboard.Pages.IndexModel.FormatDirectionRet(ActualRetPct);
+    public string ActualRetDisplay => ActualRetPct.HasValue
+        ? RiskDashboard.Pages.IndexModel.FormatDirectionRet(ActualRetPct.Value)
+        : "待驗證";
     public string VolPctDisplay => Fmt.F("±{0:F1}%", Vol20 * 100.0);
 }
 
@@ -94,7 +97,7 @@ public class RiskDataService
                 ActualClose = actualClose,
                 PredClose = ParseSafeDouble(c[2]),
                 PredRetPct = ParseSafeDouble(c[3]),
-                ActualRetPct = ParseSafeDouble(c[4]),
+                ActualRetPct = string.IsNullOrWhiteSpace(c[4]) ? null : ParseSafeDouble(c[4]),
                 Vol20 = ParseSafeDouble(c[5]),
                 RiskLevel = c[6].Trim(),
                 DayChgPct = dayChgPct

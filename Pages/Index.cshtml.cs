@@ -209,8 +209,10 @@ public class IndexModel : PageModel
         int evalHits = 0;
         for (int i = evalStart; i <= evalEnd; i++)
         {
-            bool hit = (allRows[i].PredRetPct >= 0 && allRows[i].ActualRetPct >= 0) ||
-                       (allRows[i].PredRetPct < 0 && allRows[i].ActualRetPct < 0);
+            if (!allRows[i].ActualRetPct.HasValue) continue;
+            double act = allRows[i].ActualRetPct!.Value;
+            bool hit = (allRows[i].PredRetPct >= 0 && act >= 0) ||
+                       (allRows[i].PredRetPct < 0 && act < 0);
             evalTotal++;
             if (hit) evalHits++;
         }
@@ -228,15 +230,16 @@ public class IndexModel : PageModel
 
     private static string BuildVerifyHtml(DailyAlertItem item, bool isLastRow)
     {
-        if (isLastRow)
+        if (isLastRow || !item.ActualRetPct.HasValue)
             return "<strong>待下個交易日開盤驗證</strong>（此日為資料最後一個收盤日，尚未有隔日實際結果）。";
 
-        bool sameDir = (item.PredRetPct >= 0 && item.ActualRetPct >= 0) ||
-                       (item.PredRetPct < 0 && item.ActualRetPct < 0);
+        double actual = item.ActualRetPct.Value;
+        bool sameDir = (item.PredRetPct >= 0 && actual >= 0) ||
+                       (item.PredRetPct < 0 && actual < 0);
 
         if (sameDir)
-            return Fmt.F("<span class='dir-bull'>✓ 方向命中</span> 當時模型預估 {0:+0.0;-0.0;0.0}%，隔日實際漲跌 {1:+0.0;-0.0;0.0}%，方向一致。", item.PredRetPct, item.ActualRetPct);
-        return Fmt.F("<span class='dir-bear'>✗ 方向失準（需人工覆核）</span> 當時模型預估 {0:+0.0;-0.0;0.0}%，但隔日實際漲跌 {1:+0.0;-0.0;0.0}%，顯示突發消息或轉折仍需搭配風險燈號控管。", item.PredRetPct, item.ActualRetPct);
+            return Fmt.F("<span class='dir-bull'>✓ 方向命中</span> 當時模型預估 {0:+0.0;-0.0;0.0}%，隔日實際漲跌 {1:+0.0;-0.0;0.0}%，方向一致。", item.PredRetPct, actual);
+        return Fmt.F("<span class='dir-bear'>✗ 方向失準（需人工覆核）</span> 當時模型預估 {0:+0.0;-0.0;0.0}%，但隔日實際漲跌 {1:+0.0;-0.0;0.0}%，顯示突發消息或轉折仍需搭配風險燈號控管。", item.PredRetPct, actual);
     }
 
     private void BindChartData(List<DailyAlertItem> rows, int chosenIdx)
