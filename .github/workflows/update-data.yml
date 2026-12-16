@@ -1,0 +1,48 @@
+name: 每日更新風險資料
+
+on:
+  schedule:
+    # 台灣時間週一至週五 16:00（UTC 08:00）；台股 13:30 收盤，Yahoo 約 14:30 後有當日收盤價
+    - cron: "0 8 * * 1-5"
+    # 備援：台灣時間 19:00 再跑一次，避免 16:00 時資料尚未更新或排程延遲
+    - cron: "0 11 * * 1-5"
+  workflow_dispatch: # 可在 GitHub 的 Actions 頁面手動執行
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+
+      - name: 安裝套件
+        run: pip install -r tools/requirements.txt
+
+      - name: 產生 CSV
+        run: python tools/generate_risk_alerts.py
+
+      - name: 有變更才 commit 並 push（Render 會自動重新部署）
+        run: |
+          if git diff --quiet -- App_Data; then
+            echo "資料沒有變化（可能是休市日），不需更新。"
+            exit 0
+          fi
+          last_date=$(tail -n 1 App_Data/risk_alerts_2330.csv | cut -d, -f1)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add App_Data/*.csv
+          git commit -m "自動更新風險資料至 ${last_date}"
+          git push

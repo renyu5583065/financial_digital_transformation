@@ -53,14 +53,31 @@
 
 ## 更新資料
 
-在專案根目錄執行，會重新下載股價並覆寫 `App_Data/` 的 CSV：
+### 每日自動更新
+
+[`.github/workflows/update-data.yml`](.github/workflows/update-data.yml) 會在**台灣時間週一至週五 16:00**（台股收盤後）自動執行，19:00 再跑一次作為備援：
+
+1. 從 Yahoo Finance 下載最新股價、重新訓練模型並產生 CSV。
+2. 有新交易日才 commit 到 `main`；休市日不會產生 commit。
+3. push 後 Render 自動重新部署，網站就會顯示最新資料。
+
+也可以到 GitHub repo 的 **Actions → 每日更新風險資料 → Run workflow** 手動執行。若四檔股票全部下載失敗，該次執行會顯示失敗，GitHub 會寄信通知。
+
+> GitHub 的排程可能延遲數分鐘到一小時。若 repo 連續 60 天沒有任何活動，GitHub 會自動停用排程，需到 Actions 頁面重新啟用。
+
+### 手動更新
+
+在專案根目錄執行：
 
 ```bash
 pip install -r tools/requirements.txt
-python tools/generate_risk_alerts.py
+python tools/generate_risk_alerts.py           # 有新交易日才覆寫 CSV
+python tools/generate_risk_alerts.py --force   # 強制全部重算（例如修改判定規則後）
 ```
 
 完成後 commit 並 push，Render 會自動重新部署。
+
+> 模型每天會用最新資料重新訓練，加上 Yahoo 的還原權息股價有極小的浮點誤差，因此每次更新時，過去日期的預測值與燈號也可能微幅變動。
 
 ## 專案結構
 
@@ -70,6 +87,7 @@ Pages/Index.cshtml          主畫面
 Pages/Index.cshtml.cs       頁面邏輯（多空判斷、評論、驗證、比較表）
 Services/RiskDataService.cs CSV 讀取與資料模型
 tools/                      產生 CSV 的 Python 程式
+.github/workflows/          每日自動更新資料的 GitHub Actions
 wwwroot/css/site.css        樣式
 wwwroot/js/chart-init.js    走勢與風險區間圖（Chart.js）
 Dockerfile                  Render 部署用

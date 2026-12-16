@@ -24,9 +24,12 @@
 
 執行（於專案根目錄）：
   pip install -r tools/requirements.txt
-  python tools/generate_risk_alerts.py
+  python tools/generate_risk_alerts.py           # 只有出現新交易日才覆寫 CSV
+  python tools/generate_risk_alerts.py --force   # 強制全部重算（例如修改判定規則後）
 """
 import os
+import sys
+import time
 
 import numpy as np
 import pandas as pd
@@ -49,10 +52,38 @@ os.makedirs(out_dir, exist_ok=True)
 
 features = ["ret", "hl_range", "oc_change", "ma5_gap", "ma20_gap", "vol20", "log_volume_chg", "rsi14"]
 
+
+
+def download(sym, tries=3):
+    """下載股價，失敗時重試；仍失敗回傳 None（保留原本的 CSV）。"""
+    for attempt in range(1, tries + 1):
+        try:
+            hist = yf.download(sym, period="3y", auto_adjust=True, progress=False)
+            if hist is not None and not hist.empty:
+                return hist
+            print(f"  {sym} 第 {attempt} 次下載沒有資料")
+        except Exception as ex:  # 網路或 Yahoo 端暫時錯誤
+            print(f"  {sym} 第 {attempt} 次下載失敗：{ex}")
+        time.sleep(10 * attempt)
+    return None
+
+
+def last_date_in(path):
+    """讀取現有 CSV 的最後日期（YYYY/MM/DD），沒有檔案則回傳空字串。"""
+    try:
+        return pd.read_csv(path)["Date"].iloc[-1]
+    except Exception:
+        return ""
+
+
+force = "--force" in sys.argv
+failed = []
+updated = []
 for code, yf_sym in tickers.items():
-    hist = yf.download(yf_sym, period="3y", auto_adjust=True, progress=False)
-    if hist is None or hist.empty:
-        print(f"抓不到 {yf_sym} 資料，略過")
+    hist = download(yf_sym)
+    if hist is None:
+        print(f"抓不到 {yf_sym} 資料，保留原本的 CSV")
+        failed.append(code)
         continue
     if isinstance(hist.columns, pd.MultiIndex):
         hist.columns = hist.columns.get_level_values(0)
@@ -146,7 +177,26 @@ for code, yf_sym in tickers.items():
     })
 
     csv_path = os.path.normpath(os.path.join(out_dir, f"risk_alerts_{code}.csv"))
-    alert_df.to_csv(csv_path, index=False)
+    old_last = last_date_in(csv_path)
+    new_last = alert_df["Date"].iloc[-1]
+    if old_last and new_last < old_last:
+        print(f"{code} 新資料只到 {new_last}，比現有的 {old_last} 舊，保留原本的 CSV")
+        failed.append(code)
+        continue
+    # Yahoo 的還原權息股價每次下載都有極小的浮點誤差，會讓模型結果微幅變動；
+    # 因此沒有新交易日（例如休市）時不覆寫，避免無意義的更新
+    if old_last == new_last and not force:
+        print(f"{code} 沒有新交易日（最後仍為 {new_last}），不更新")
+        continue
+    alert_df.to_csv(csv_path, index=False, lineterminator="\n")
+    updated.append(code)
     counts = alert_df["RiskLevel"].value_counts().to_dict()
     print(f"已產出 {csv_path}（{len(alert_df)} 筆，{alert_df['Date'].iloc[0]} ~ {alert_df['Date'].iloc[-1]}，{counts}）"
           f" 最後一日 vol門檻={vthr_te[-1]:.4f} 誤差門檻={ethr_te[-1]:.3f}")
+
+print(f"已更新：{', '.join(updated) if updated else '無'}")
+if failed:
+    print(f"以下標的未更新：{', '.join(failed)}")
+    # 全部失敗時以錯誤結束，讓 GitHub Actions 顯示紅燈並寄通知
+    if len(failed) == len(tickers):
+        sys.exit(1)
