@@ -60,7 +60,7 @@
                 </div>
                 <div class="side-ledger">
                     <div class="ledger-row">
-                        <span class="ledger-key">風險燈號<span class="info-tip" title="依當日收盤前已知資訊判定（由上往下）：&#10;高風險：模型預估明日跌幅超過 1.5%，或 20 日波動度高於過去一年的第 80 百分位&#10;中風險：模型預估明日下跌，或模型近 20 日平均誤差高於歷史第 80 百分位&#10;低風險：以上皆非">ⓘ</span></span>
+                        <span class="ledger-key"><a href="#risk-method">風險燈號</a><a href="#risk-method" class="info-tip" title="依當日收盤前已知資訊判定（由上往下）：&#10;高風險：模型預估明日跌幅超過 1.5%，或 20 日波動度高於過去一年的第 80 百分位&#10;中風險：模型預估明日下跌，或模型近 20 日平均誤差高於歷史第 80 百分位&#10;低風險：以上皆非（點擊查看完整說明）">ⓘ</a></span>
                         <span class="ledger-val">@Html.Raw(Model.HeroRiskBadgeHtml)</span>
                     </div>
                     <div class="ledger-row">
@@ -191,6 +191,56 @@
                         }
                     </table>
                 </div>
+            </section>
+
+            <section class="method-section" id="risk-method">
+                <details open="open">
+                    <summary class="audit-summary">風險燈號怎麼判定？</summary>
+                    <p class="method-lead">
+                        每個交易日收盤後，系統只用<strong>當天收盤前已經知道的資訊</strong>判定風險等級，由上往下檢查，符合任一條件就停在該等級。
+                        @if (!string.IsNullOrEmpty(Model.CurrentRiskLevel))
+                        {
+                            <span>（目前 @Model.SelectedDate 的判定已以底色標示）</span>
+                        }
+                    </p>
+                    <div class="table-scroll">
+                        <table class="editorial-table method-table">
+                            <tr>
+                                <th scope="col" style="width:110px;">燈號</th>
+                                <th scope="col">判定條件（任一成立即可）</th>
+                                <th scope="col" style="width:130px;">參考投入資金比例</th>
+                            </tr>
+                            <tr class="@(Model.CurrentRiskLevel == "High" ? "row-selected" : null)">
+                                <td><span class="risk-high">高風險</span></td>
+                                <td>
+                                    ① 模型預估明日<strong>跌幅超過 1.5%</strong><br />
+                                    ② 20 日波動度（Vol20）高於<strong>過去一年（250 個交易日）的第 80 百分位</strong>，也就是處在近一年最動盪的兩成區間
+                                </td>
+                                <td>30% ～ 50%</td>
+                            </tr>
+                            <tr class="@(Model.CurrentRiskLevel == "Medium" ? "row-selected" : null)">
+                                <td><span class="risk-medium">中風險</span></td>
+                                <td>
+                                    ① 模型預估明日<strong>下跌</strong>（跌幅未達 1.5%）<br />
+                                    ② 模型<strong>近 20 個交易日的平均預測誤差</strong>高於歷史第 80 百分位，代表模型最近不太準
+                                </td>
+                                <td>60% ～ 80%</td>
+                            </tr>
+                            <tr class="@(Model.CurrentRiskLevel == "Low" ? "row-selected" : null)">
+                                <td><span class="risk-low">低風險</span></td>
+                                <td>以上條件都不符合：模型預估不跌、波動未達近一年高檔、近期預測誤差也在正常範圍</td>
+                                <td>80% ～ 100%</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <ul class="method-notes">
+                        <li><strong>名詞說明：</strong>Vol20 是近 20 個交易日日報酬率的標準差，數字越大代表每天漲跌幅度越大；「預測誤差」是模型預估報酬與實際報酬的差距（取絕對值）。</li>
+                        <li><strong>為什麼用滾動百分位：</strong>門檻每天以過去一年的資料重新計算，會隨市場整體波動水準調整，且不使用任何未來資料，避免「事後諸葛」。</li>
+                        <li><strong>特別警示：</strong>若燈號為高風險但模型預估上漲，結論一律顯示「高風險警戒・切勿重倉追價」，提醒不要因單一預測追高。</li>
+                        <li><strong>燈號與多空檢核：</strong>低風險會讓多方條件加一分，高風險會讓空方條件加一分，中風險則兩邊都不加分。</li>
+                        <li><strong>模型與資料：</strong>預測來自隨機森林（Random Forest）模型，使用過去 20 個交易日的價量特徵（報酬、高低價差、均線乖離、RSI、成交量變化等）；股價資料來源為 Yahoo Finance。</li>
+                    </ul>
+                </details>
             </section>
 
             <section class="history-section">

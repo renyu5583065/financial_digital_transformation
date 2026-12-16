@@ -34,6 +34,7 @@ public class IndexModel : PageModel
     public string CloseComment { get; private set; } = "-";
     public string HeroRiskBadgeHtml { get; private set; } = "";
     public string HeroAlloc { get; private set; } = "-";
+    public string CurrentRiskLevel { get; private set; } = "";
     public string RecentHitRate { get; private set; } = "-";
 
     public string CloseVal { get; private set; } = "-";
@@ -342,6 +343,13 @@ public class IndexModel : PageModel
 
         DailyAlertItem current = Rows[chosenIdx];
         SelectedDate = current.Date;
+        CurrentRiskLevel = current.RiskLevel switch
+        {
+            var l when l.Equals("High", StringComparison.OrdinalIgnoreCase) => "High",
+            var l when l.Equals("Medium", StringComparison.OrdinalIgnoreCase) => "Medium",
+            var l when l.Equals("Low", StringComparison.OrdinalIgnoreCase) => "Low",
+            _ => ""
+        };
 
         CloseVal = Fmt.F("收盤 {0:F1}", current.ActualClose);
         PredRetSub = Fmt.F("模型預估明日：{0}（目標價 {1:F1}）", FormatDirectionRet(current.PredRetPct), current.PredClose);
