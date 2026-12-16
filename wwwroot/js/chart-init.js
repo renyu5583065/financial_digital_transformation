@@ -86,12 +86,12 @@
                 x: {
                     grid: { display: false },
                     border: { color: '#14171A', width: 0.75 },
-                    ticks: { maxTicksLimit: 8, color: '#687078', font: { size: 11, family: 'Noto Sans TC' } }
+                    ticks: { maxTicksLimit: 8, color: '#687078', font: { size: 13, family: 'Noto Sans TC' } }
                 },
                 y: {
                     grid: { color: '#DEDCD4', lineWidth: 0.6 },
                     border: { display: false },
-                    ticks: { color: '#687078', font: { size: 11, family: 'Noto Sans TC' } }
+                    ticks: { color: '#687078', font: { size: 13, family: 'Noto Sans TC' } }
                 }
             }
         },

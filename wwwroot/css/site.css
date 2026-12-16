@@ -13,7 +13,7 @@ body {
     font-variant-numeric: tabular-nums;
 }
 .editorial-page {
-    max-width: 1120px;
+    max-width: 1240px;
     margin: 0 auto;
 }
 
@@ -28,7 +28,7 @@ body {
     margin-bottom: 24px;
 }
 .issue-kicker {
-    font-size: 11px;
+    font-size: 13px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #687078;
@@ -37,13 +37,13 @@ body {
 h1 {
     font-family: "Noto Serif TC", serif;
     font-weight: 700;
-    font-size: 34px;
+    font-size: 41px;
     line-height: 1.22;
     margin: 0;
     color: #14171A;
 }
 .deck-sub {
-    font-size: 13.5px;
+    font-size: 16px;
     color: #687078;
     margin-top: 8px;
 }
@@ -59,7 +59,7 @@ h1 {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: 15.5px;
 }
 .control-line label {
     color: #687078;
@@ -67,7 +67,7 @@ h1 {
 }
 .ddl {
     font-family: "Noto Sans TC", sans-serif;
-    font-size: 13.5px;
+    font-size: 16px;
     color: #14171A;
     background-color: transparent;
     border: none;
@@ -77,7 +77,7 @@ h1 {
 }
 .btn-nav {
     font-family: "Noto Sans TC", sans-serif;
-    font-size: 12px;
+    font-size: 14.5px;
     color: #14171A;
     background: transparent;
     border: 0.75px solid #14171A;
@@ -104,7 +104,7 @@ h1 {
 }
 .lead-stance {
     font-family: "Noto Serif TC", serif;
-    font-size: 30px;
+    font-size: 36px;
     font-weight: 700;
     line-height: 1.25;
     margin-bottom: 12px;
@@ -114,12 +114,12 @@ h1 {
 .dir-neutral { color: #14171A; }
 
 .lead-reason {
-    font-size: 15.5px;
+    font-size: 18.5px;
     color: #14171A;
     margin-bottom: 12px;
 }
 .lead-comment {
-    font-size: 13px;
+    font-size: 15.5px;
     color: #687078;
 }
 
@@ -136,7 +136,7 @@ h1 {
     align-items: baseline;
     padding-bottom: 10px;
     border-bottom: 0.75px solid #DEDCD4;
-    font-size: 13.5px;
+    font-size: 16px;
 }
 .ledger-row:last-child {
     border-bottom: none;
@@ -144,7 +144,7 @@ h1 {
 }
 .ledger-key {
     color: #687078;
-    font-size: 12.5px;
+    font-size: 15px;
 }
 .ledger-val {
     font-weight: 700;
@@ -168,20 +168,20 @@ h1 {
     padding-top: 12px;
 }
 .metric-label {
-    font-size: 12px;
+    font-size: 14.5px;
     color: #687078;
     letter-spacing: 0.04em;
     margin-bottom: 6px;
 }
 .metric-num {
     font-family: "Noto Serif TC", serif;
-    font-size: 22px;
+    font-size: 26.5px;
     font-weight: 700;
     color: #14171A;
     margin-bottom: 4px;
 }
 .metric-note {
-    font-size: 12.5px;
+    font-size: 15px;
     color: #687078;
 }
 .info-tip {
@@ -206,13 +206,13 @@ h1 {
 }
 .section-title {
     font-family: "Noto Serif TC", serif;
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 700;
     color: #14171A;
     margin: 0;
 }
 .chart-legend {
-    font-size: 12px;
+    font-size: 14.5px;
     color: #687078;
     display: flex;
     gap: 16px;
@@ -233,7 +233,7 @@ h1 {
 }
 .audit-summary {
     font-family: "Noto Serif TC", serif;
-    font-size: 18px;
+    font-size: 21.5px;
     font-weight: 700;
     cursor: pointer;
     color: #14171A;
@@ -248,7 +248,7 @@ h1 {
 .audit-col-head {
     display: flex;
     justify-content: space-between;
-    font-size: 13px;
+    font-size: 15.5px;
     font-weight: 700;
     padding-bottom: 8px;
     border-bottom: 1px solid #14171A;
@@ -259,7 +259,7 @@ h1 {
     gap: 10px;
     padding: 8px 0;
     border-bottom: 0.75px solid #E5E2D9;
-    font-size: 13.5px;
+    font-size: 16px;
 }
 .chk-item:last-child {
     border-bottom: none;
@@ -272,7 +272,7 @@ h1 {
     margin-top: 16px;
     padding-top: 12px;
     border-top: 0.75px solid #14171A;
-    font-size: 13.5px;
+    font-size: 16px;
     color: #14171A;
 }
 
@@ -286,7 +286,7 @@ h1 {
     align-items: center;
     gap: 16px;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: 15.5px;
     color: #687078;
     margin-bottom: 14px;
 }
@@ -300,11 +300,11 @@ h1 {
 .editorial-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 16px;
 }
 .editorial-table th {
     font-weight: 700;
-    font-size: 12px;
+    font-size: 14.5px;
     letter-spacing: 0.04em;
     color: #687078;
     text-align: left;
@@ -324,7 +324,7 @@ h1 {
 }
 .btn-pick {
     font-family: "Noto Sans TC", sans-serif;
-    font-size: 12px;
+    font-size: 14.5px;
     color: #14171A;
     background: transparent;
     border: 0.75px solid #14171A;
@@ -342,7 +342,7 @@ h1 {
     padding-top: 24px;
 }
 .history-summary {
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 700;
     color: #14171A;
     cursor: pointer;
@@ -354,7 +354,7 @@ h1 {
     margin-top: 36px;
     padding-top: 14px;
     border-top: 0.75px solid #C8C5BC;
-    font-size: 12px;
+    font-size: 14.5px;
     color: #687078;
     display: flex;
     justify-content: space-between;
@@ -388,7 +388,7 @@ h1 {
     border-bottom: 0.75px solid #C8C5BC;
 }
 .method-lead {
-    font-size: 13.5px;
+    font-size: 16px;
     color: #14171A;
     margin: 14px 0 12px 0;
 }
@@ -398,7 +398,7 @@ h1 {
 .method-notes {
     margin: 16px 0 0 0;
     padding-left: 18px;
-    font-size: 12.5px;
+    font-size: 15px;
     color: #687078;
     line-height: 1.8;
 }
