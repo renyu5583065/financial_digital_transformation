@@ -179,9 +179,10 @@ for code, yf_sym in tickers.items():
     csv_path = os.path.normpath(os.path.join(out_dir, f"risk_alerts_{code}.csv"))
     old_last = last_date_in(csv_path)
     new_last = alert_df["Date"].iloc[-1]
+    # Yahoo 偶爾會暫時少給最後一天（或 GitHub 排程延遲時資料尚未齊全），
+    # 這種情況只是「這次不必更新」，保留原本的 CSV 即可，不算失敗
     if old_last and new_last < old_last:
-        print(f"{code} 新資料只到 {new_last}，比現有的 {old_last} 舊，保留原本的 CSV")
-        failed.append(code)
+        print(f"{code} Yahoo 資料只到 {new_last}，比現有的 {old_last} 舊，保留原本的 CSV（略過）")
         continue
     # Yahoo 的還原權息股價每次下載都有極小的浮點誤差，會讓模型結果微幅變動；
     # 因此沒有新交易日（例如休市）時不覆寫，避免無意義的更新
@@ -197,6 +198,6 @@ for code, yf_sym in tickers.items():
 print(f"已更新：{', '.join(updated) if updated else '無'}")
 if failed:
     print(f"以下標的未更新：{', '.join(failed)}")
-    # 全部失敗時以錯誤結束，讓 GitHub Actions 顯示紅燈並寄通知
+    # 全部都抓不到資料時才以錯誤結束，讓 GitHub Actions 顯示紅燈並寄通知
     if len(failed) == len(tickers):
         sys.exit(1)
